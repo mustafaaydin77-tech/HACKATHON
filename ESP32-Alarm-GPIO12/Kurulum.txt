@@ -1,0 +1,55 @@
+YÜZ GİRİŞİ — Panel.html dosyasını masaüstü Chrome ile aynı konumdan aç. İlk kullanımda kamerayı aç, Camo Camera seç, yüzünü kaydet ve doğrula. Panel açılınca giriş kamerası kapanır. Yüz kaydımı sil düğmesi yalnızca girişten sonra kullanılabilir. Şablon yerel tarayıcı depolamasında şifresizdir. İlk kullanıcı kaydolur. Tarayıcı verilerini silmek veya dosya konumunu değiştirmek yeniden kayda izin verebilir. Fotoğrafla aldatılabilir. Yalnızca eğitim demosudur. Model ve kütüphane face-api.js 0.22.2, https://github.com/justadudewhohacks/face-api.js
+
+HANGAR — iPhone + ESP32-S3 N16R8 + OLED
+
+1. İsteğe bağlı iPhone kamerası
+iPhone'a Camo Camera, Windows bilgisayara Camo Studio kur. iPhone'u veri aktarabilen USB kablosuyla bilgisayara bağla. İstenirse telefonda Güven ve kamera izinlerini onayla. Camo Studio'da iPhone'un arka kamerasını seç.
+https://camo.com/support/camo/camo-getting-started
+Panel.html dosyasını masaüstü Chrome veya Edge'de aç. Kameraları bul → Camo → Kamerayı aç. ESP32'yi bilgisayara ayrı USB kablosuyla bağla. Kamera görüntüsü bilgisayarda işlenir. Kamera başlangıçta kapalıdır. Bu durumda bulunduğun bölgeyi panelden seçerek ölçümle devam edebilirsin. Kamera açıkken panel görüntü tanımayı kullanır. Kamerayı kapat düğmesi manuel seçime döndürür.
+
+2. ESP32-S3 N16R8 bağlantıları
+Buradaki GPIO numaraları ESP32-S3 DevKitC tarzı kartlar içindir. Kartın üzerindeki numaraları kontrol et. Tüm modüllerin GND hattı ortak olmalı. Kablolamadan önce USB'yi çıkar.
+- Kırmızı LED → GPIO11 üzerinden 330 Ω seri direnç. Katot → GND.
+- Yeşil LED → GPIO10 üzerinden 330 Ω seri direnç. Katot → GND.
+- Aktif yüksek buzzer modülü → sinyal GPIO12. Beslemeyi modül etiketine göre bağla.
+- Dört pinli 3,3 V uyumlu I²C OLED → SDA GPIO8, SCL GPIO9, GND ortak, VCC 3V3.
+- HC-SR04 → VCC 5 V, TRIG GPIO4, ECHO gerilim bölücü üzerinden GPIO5, ortak GND. ECHO ile GPIO5 arasına 1 kΩ, GPIO5 ile GND arasına 2 kΩ koy.
+- Başla, madde onayı ve bölgeyi bitirme bilgisayar panelinden yapılır. GPIO13 ve GPIO14 için buton bağlantısı gerekmez.
+- Farklı sensör veya farklı OLED varsa modelini doğrulayıp uygun sürücüyü seç. Pin isimlerinin benzemesi yeterli değildir.
+https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html
+
+3. Kartı programla
+Arduino IDE kart yöneticisinden Espressif esp32 paketini, kütüphane yöneticisinden U8g2'yi yükle. Denetim/Denetim.ino dosyasını aç. ESP32S3 Dev Module veya kartına karşılık gelen profili seç. Genel profilde Flash Size 16 MB, PSRAM OPI PSRAM. Kartın USB-UART portu için USB CDC On Boot kapalı, doğrudan USB portu için açık. Kartına göre COM portundan yükle.
+OLED varsayılanı SSD1306 128×64 ve I²C adresi 0x3C. SH1106 128×64 veya SSD1306 128×32 için kodda ilgili satırı etkinleştir, diğer satırları yorum yap. Adres 0x3D ise OLED_ADDRESS değerini değiştir.
+Güncel kart yazılımı açılışta OLED üzerinde “SENSOR TESTI” yazar. Arduino Seri Monitörü kapat. Panelde ESP32 bağla düğmesine bas ve kartın COM portunu seç. OLED'de soru, hedef mesafe ve geri sayım görünür. Ekrana sığması için Türkçe harfler sadeleştirilir ve uzun sorular kısaltılır. Tam soru panelde görünür.
+
+4. Sensörü tek başına test et
+Güncel kod yüklüyse Hangar panelini kapat ve ESP32’yi USB ile besle. Düz bir kartonu önce 4 cm uzakta sensöre doğru tut, sonra uzaklaştır. Panel bağlı değilken OLED her 4,5 saniyede bir DEMO sayfasını değiştirir. Bu önizleme maddeleri onaylamaz. Panelde Sensörü test et seçilirse OLED kapanır. Son 5 ölçümün ortancası 2–5 cm ise yeşile geçer. Yeşil 2–6 cm boyunca korunur. Renk değişimi için 500 ms kararlılık gerekir. Yankı kaybında hemen kırmızı yanar. Ölçüm alınamıyorsa HC-SR04 beslemesini, ortak GND'yi, GPIO4 TRIG hattını ve GPIO5 ECHO gerilim bölücüsünü kontrol et.
+Windows'ta CH343 olarak listelenen COM11 için kartı USB CDC On Boot kapalı derlemeyle yükle. Panelde ESP32 bağla → COM11 → Sensörü test et. LED aynı filtreyle çalışır. Test için kamera ve kayıt onayı gerekmez. Testi bitirdiğinde denetim kilitleri yeniden normal şekilde çalışır.
+
+5. Plan, kamera eğitimi ve cevaplar
+Plan satırı: Parça,Mesafe_cm,Tolerans_cm,Süre_saniye,İsteğe bağlı soru
+Örnek: Motor,150,10,1800,Motor kontrolü tamam mı?
+İlk satır başlangıç kapısıdır. Süresi 0 olmalı. Eski dört alanlı planlarla varsayılan soru görüntülenir. Soruda virgül kullanma. Motor ve kanat mesafeleri örnektir. Sensör baktığı yüzeye olan mesafeyi ölçer.
+Panelde Kameradan örnek öğret bölümünde her sınıfa en az 5 farklı görüntü ekle. Diğer sınıfına ilgisiz görüntüler ekle. Hazır JPG, PNG veya WebP fotoğrafları için önce sınıfı seç, ardından Fotoğraf ekle alanından dosyaları seç. Fotoğraflar tarayıcıda örnek olarak işlenir. Kamera kapalıyken son eklenen fotoğrafın küçük bir kopyası önizleme alanında gösterilir. Eğitimi kapat. Basit sınıflandırıcı kamera açısı ve ışığa duyarlıdır.
+Doğru konum ve parça hazır olduğunda panelden Başla'ya bas. OLED yalnızca görüntüler. Soruyu panelde “Evet, adımı bitir” ile yanıtla. Erken “Evet” adımı ilerletmez, buzzer öter ve OLED uyarı gösterir. Kamera veya mesafe kaybolduğunda sayaç durur. Bitirene kadar sonraki adım açılmaz.
+
+6. Önceki uçuş kayıtları ve yürüyüş sırası
+Panelde önceki uçuş kayıtlarını elle gir. Her açık hata için yapılan düzeltmeyi yaz ve Düzeltildi olarak kaydet düğmesine bas. Açık hata kalmadığında kayıt incelemesini onayla. Açık hata veya onay eksikliği Başla düğmesini kilitler. OLED kilit durumunu gösterir. Kayıtlar bu tarayıcı profilinde saklanır. Her sayfa açılışında incelemeyi tekrar onayla.
+
+Hazır rota: 2–5 cm başlangıç kapısı → Burun → Sol Kanat ve Motor → Sol İniş Takımı ve Gövde → Kuyruk ve APU → Sağ Taraf. Sağ tarafta kuyruktan buruna ilerle. Makette gizli arka yüz ve kenarlar için geriye de bak. Önceki hazır 500 cm ve 100 cm rotalar otomatik olarak 2–5 cm başlangıç sınırına güncellenir. Özelleştirdiğin plan korunur. Bu planda başlangıç hedefini ve burun kontrolü hedefini Planı düzenle bölümünden değiştirebilirsin.
+Bölgeyi başlattığında OLED soruları sırayla gösterir. Panelde ayrıntıyı oku ve Maddeyi kontrol ettim düğmesiyle sıradaki maddeye geç. Bütün maddeler işaretlenip bölge süresi dolunca Bölgeyi bitir. Motor içeren iki bölgede 30 dakika örnek süresi kullanıldı. Diğer bölge süreleri ve 2–5 cm kapısı dışındaki mesafe hedefleri örnektir.
+
+7. Donanımsız test
+Önce kayıt incelemesini onayla. Simülasyonda Burun ve 4 cm seç. Başla düğmesine bas. Mesafeyi 10 saniye koru. 00:00 göründüğünde Bölgeyi bitir düğmesine bas. Görevler listesinde yeşil ✓ görünür. Burun kontrolü için simülasyon mesafesini 100 cm yap ve ikinci kez Başla'ya bas. Dört soruyu sırayla onayla. Süre dolduğunda Bölgeyi bitir. Simülasyonda her bölge en fazla 10 saniye sürer.
+
+Prototip maket ve eğitim denemeleri içindir. Hata düzeltmesini ekip doğrular ve panele kaydeder. Prototip bakım kalitesi veya uçuşa elverişlilik onayı vermez.
+
+
+
+
+
+
+OLED kontrol listesi — Sensör testini bitir. Bölge kontrolü başlayınca üç satır görünür. > sıradaki maddeyi, [x] bilgisayardan onaylanan maddeyi gösterir. Başlıkta onay sayısı ve toplam bulunur. Uyarılar önceliklidir. Bu liste eğitim maketi içindir.
+GPIO12 aktif yüksek modül açılışta iki kısa bip verir. Panel kapalıyken veya sensör testinde önce yeşil yanınca alarm kurulur. Kırmızıya dönünce sürekli öter, tekrar yeşilde susar. Panelde göreve başlamadan Buzzerı dene düğmesiyle komut alımını kontrol et.
+Aktif görev sırasında konum kaybolursa sayaç durur ve panel B komutunu yineler. Konum bir saniye sabit kaldığında sayaç devam eder. Bu sesli uyarı için ESP32 bağlantısı gerekir.

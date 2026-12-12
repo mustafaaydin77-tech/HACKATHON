@@ -1,0 +1,5 @@
+@echo off
+setlocal
+echo Panel kapali olmali. Duz bir kitabi once 15 cm sonra 4 cm mesafede tut.
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $port=[IO.Ports.SerialPort]::new('COM11',921600); $port.DtrEnable=$true; $port.ReadTimeout=1000; try { $port.Open(); Start-Sleep -Milliseconds 1800; $nl=[char]10; $port.Write('T'+$nl); for($i=0;$i -lt 40;$i++){ $port.Write('D:Sensor testi|2-5 cm'+$nl+'?'+$nl); try { $line=$port.ReadLine().Trim(); $led=$line; if($line.StartsWith('#')){$line=$port.ReadLine().Trim()}; if($line -match '^@(-?[0-9]+)$'){ $cm=[int]$Matches[1]; if($cm -le 0){ Write-Host 'Kart yanit verdi, gecerli yanki yok - KIRMIZI' } elseif($led -eq '#G'){ Write-Host ($cm.ToString()+' cm - YESIL') } else { Write-Host ($cm.ToString()+' cm - KIRMIZI') } } } catch [TimeoutException] { Write-Host 'COM11 acik, karttan yanit yok' }; Start-Sleep -Milliseconds 450 } } catch { Write-Host $_.Exception.Message; exit 1 } finally { if($port.IsOpen){ try { $port.Write('N'+[char]10+'R'+[char]10) } catch {} }; $port.Dispose() }"
+pause
